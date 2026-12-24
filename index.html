@@ -14,7 +14,8 @@ button{flex:1;min-height:44px;border:0;border-radius:10px;background:none;color:
 [aria-current]{background:var(--ink);color:var(--card);font-weight:700}
 button:focus-visible{outline:3px solid #6d9be8;outline-offset:-3px}
 iframe{flex:1;width:100%;min-height:0;border:0}[hidden]{display:none!important}
-</style></head><body><nav aria-label="과목"></nav>
+#toast{position:fixed;inset:auto 0 84px;margin:auto;width:max-content;padding:10px 16px;border-radius:10px;background:var(--ink);color:var(--card)}
+</style></head><body><nav aria-label="과목"></nav><div id="toast" role="status" hidden></div>
 <script>
 // 과목 목록. 새 앱은 여기에 한 줄을 더하면 된다. 각 앱은 자기 저장소에 따로 있고, 여기서는 열기만 한다.
 const APPS=[['english','영어','../daily-english/'],['hanja','한자','../daily-hanja/'],['baduk','바둑','../daily-baduk/']];
@@ -24,9 +25,22 @@ const open_=id=>{
  try{localStorage.setItem(KEY,id)}catch{}
  for(const f of document.querySelectorAll('iframe')){f.hidden=f.id!=id;if(f.hidden)try{f.contentWindow.speechSynthesis.cancel()}catch{}}
  // 한 번 연 과목은 숨겨만 두어서, 돌아오면 보던 자리 그대로다
- if(!document.getElementById(id)){const[,name,url]=APPS.find(a=>a[0]==id),f=document.createElement('iframe');f.id=id;f.title=name;f.allow='autoplay; microphone; web-share; clipboard-write';f.src=url;document.body.append(f)}
+ if(!document.getElementById(id)){const[,name,url]=APPS.find(a=>a[0]==id),f=document.createElement('iframe');f.id=id;f.title=name;f.allow='autoplay; microphone; web-share; clipboard-write';f.src=url;f.onload=()=>{for(const e of['click','touchend'])f.contentDocument.addEventListener(e,arm,true)};document.body.append(f)}
  for(const b of nav.children)b.dataset.id==id?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')};
 for(const[id,name]of APPS){const b=document.createElement('button');b.dataset.id=id;b.textContent=name;b.onclick=()=>open_(id);nav.append(b)}
+// 뒤로 가기: 팝업이나 크게 보기를 닫고 → 그 과목의 기본 화면(첫 메뉴 '이어서')으로 → 기본 화면에서는 두 번 눌러야 나간다.
+// 폰의 뒤로 가기는 방문 기록을 한 칸 되돌리는 일이다. 기록이 없으면 앱이 닫히므로, 기본 화면에서 1칸, 다른 메뉴면 1칸 더, 팝업이나 크게 보기가 열렸으면 또 1칸 더 쌓아 둔다.
+// 크롬은 손을 대지 않았는데 쌓인 기록을 건너뛴다. 그래서 화면을 누를 때만 쌓는다.
+let depth=history.state?.d||0,quiet=false,tt=0;
+const doc=()=>[...document.querySelectorAll('iframe')].find(f=>!f.hidden)?.contentDocument;
+const layer=d=>d.querySelector('dialog[open]')||d.querySelector('.zoom #big'),tab=d=>d.querySelector('nav button');
+const home=d=>tab(d).getAttribute('aria-current')=='page';
+const arm=e=>e.isTrusted&&setTimeout(()=>{const d=doc();if(!d||!tab(d))return;for(const n=1+!home(d)+!!layer(d);depth<n;)history.pushState({d:++depth},'')},50);
+const back=()=>{const d=doc(),l=d&&layer(d);if(l){l.close?l.close():l.click();return true}if(d&&tab(d)&&!home(d)){tab(d).click();return true}return false};
+addEventListener('click',arm);
+addEventListener('popstate',e=>{const from=depth;depth=e.state?.d||0;if(quiet){quiet=false;return}if(depth>from||back())return;
+ if(depth){quiet=true;history.go(-depth)}
+ const t=document.getElementById('toast');t.textContent='한 번 더 누르면 나가요';t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2000)});
 open_(APPS.some(a=>a[0]==last)?last:APPS[0][0]);
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
