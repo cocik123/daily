@@ -1,7 +1,7 @@
 {
   "name": "Daily",
   "short_name": "Daily",
-  "description": "영어, 일본어, 한자, 바둑을 짬짬이 여는 앱",
+  "description": "영어, 일본어, 한자, 바둑, 음악을 짬짬이 여는 앱",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
