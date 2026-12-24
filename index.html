@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Daily</title>
+<meta name="description" content="영어, 한자, 바둑을 짬짬이 여는 앱">
+<meta name="theme-color" content="#1b1e26">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{color-scheme:light dark;--card:light-dark(#fff,#1c1f27);--ink:light-dark(#171a21,#eef0f5);--line:light-dark(#d9dde5,#343946)}
+*{box-sizing:border-box}
+body{margin:0;display:flex;flex-direction:column;height:100dvh;background:var(--card);color:var(--ink);font:16px/1.4 "Noto Sans KR","Malgun Gothic",sans-serif}
+nav{flex:none;display:flex;gap:4px;padding:calc(4px + env(safe-area-inset-top,0px)) 8px 4px;border-bottom:1px solid var(--line)}
+button{flex:1;min-height:44px;border:0;border-radius:10px;background:none;color:inherit;font:inherit;font-weight:500;cursor:pointer}
+[aria-current]{background:var(--ink);color:var(--card);font-weight:700}
+button:focus-visible{outline:3px solid #6d9be8;outline-offset:-3px}
+iframe{flex:1;width:100%;min-height:0;border:0}[hidden]{display:none!important}
+</style></head><body><nav aria-label="과목"></nav>
+<script>
+// 과목 목록. 새 앱은 여기에 한 줄을 더하면 된다. 각 앱은 자기 저장소에 따로 있고, 여기서는 열기만 한다.
+const APPS=[['english','영어','../daily-english/'],['hanja','한자','../daily-hanja/'],['baduk','바둑','../daily-baduk/']];
+const nav=document.querySelector('nav'),KEY='daily-last';
+let last='';try{last=localStorage.getItem(KEY)}catch{}
+const open_=id=>{
+ try{localStorage.setItem(KEY,id)}catch{}
+ for(const f of document.querySelectorAll('iframe')){f.hidden=f.id!=id;if(f.hidden)try{f.contentWindow.speechSynthesis.cancel()}catch{}}
+ // 한 번 연 과목은 숨겨만 두어서, 돌아오면 보던 자리 그대로다
+ if(!document.getElementById(id)){const[,name,url]=APPS.find(a=>a[0]==id),f=document.createElement('iframe');f.id=id;f.title=name;f.allow='autoplay; microphone; web-share; clipboard-write';f.src=url;document.body.append(f)}
+ for(const b of nav.children)b.dataset.id==id?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')};
+for(const[id,name]of APPS){const b=document.createElement('button');b.dataset.id=id;b.textContent=name;b.onclick=()=>open_(id);nav.append(b)}
+open_(APPS.some(a=>a[0]==last)?last:APPS[0][0]);
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
