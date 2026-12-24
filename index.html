@@ -21,11 +21,13 @@ iframe{flex:1;width:100%;min-height:0;border:0}[hidden]{display:none!important}
 const APPS=[['english','영어','../daily-english/'],['hanja','한자','../daily-hanja/'],['baduk','바둑','../daily-baduk/']];
 const nav=document.querySelector('nav'),KEY='daily-last';
 let last='';try{last=localStorage.getItem(KEY)}catch{}
+// 과목 화면이 뜨는 즉시 손짓을 듣는다. load를 기다리면 느린 통신에서 그 전에 누른 것을 놓친다
+const watch=f=>{let old=null;const t=setInterval(()=>{const d=f.contentDocument;if(d&&d!=old&&d.URL!='about:blank'){old=d;for(const e of['click','touchend'])d.addEventListener(e,arm,true)}},100);f.onload=()=>setTimeout(()=>clearInterval(t),200)};
 const open_=id=>{
  try{localStorage.setItem(KEY,id)}catch{}
  for(const f of document.querySelectorAll('iframe')){f.hidden=f.id!=id;if(f.hidden)try{f.contentWindow.speechSynthesis.cancel()}catch{}}
  // 한 번 연 과목은 숨겨만 두어서, 돌아오면 보던 자리 그대로다
- if(!document.getElementById(id)){const[,name,url]=APPS.find(a=>a[0]==id),f=document.createElement('iframe');f.id=id;f.title=name;f.allow='autoplay; microphone; web-share; clipboard-write';f.src=url;f.onload=()=>{for(const e of['click','touchend'])f.contentDocument.addEventListener(e,arm,true)};document.body.append(f)}
+ if(!document.getElementById(id)){const[,name,url]=APPS.find(a=>a[0]==id),f=document.createElement('iframe');f.id=id;f.title=name;f.allow='autoplay; microphone; web-share; clipboard-write';f.src=url;watch(f);document.body.append(f)}
  for(const b of nav.children)b.dataset.id==id?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')};
 for(const[id,name]of APPS){const b=document.createElement('button');b.dataset.id=id;b.textContent=name;b.onclick=()=>open_(id);nav.append(b)}
 // 뒤로 가기: 팝업이나 크게 보기를 닫고 → 그 과목의 기본 화면(첫 메뉴 '이어서')으로 → 기본 화면에서는 두 번 눌러야 나간다.
@@ -35,7 +37,7 @@ let depth=history.state?.d||0,quiet=false,tt=0;
 const doc=()=>[...document.querySelectorAll('iframe')].find(f=>!f.hidden)?.contentDocument;
 const layer=d=>d.querySelector('dialog[open]')||d.querySelector('.zoom #big'),tab=d=>d.querySelector('nav button');
 const home=d=>tab(d).getAttribute('aria-current')=='page';
-const arm=e=>e.isTrusted&&setTimeout(()=>{const d=doc();if(!d||!tab(d))return;for(const n=1+!home(d)+!!layer(d);depth<n;)history.pushState({d:++depth},'')},50);
+const arm=e=>e.isTrusted&&setTimeout(()=>{const d=doc(),up=d?.querySelector('nav [aria-current]');for(const n=up?1+!home(d)+!!layer(d):1;depth<n;)history.pushState({d:++depth},'')},50);
 const back=()=>{const d=doc(),l=d&&layer(d);if(l){l.close?l.close():l.click();return true}if(d&&tab(d)&&!home(d)){tab(d).click();return true}return false};
 addEventListener('click',arm);
 addEventListener('popstate',e=>{const from=depth;depth=e.state?.d||0;if(quiet){quiet=false;return}if(depth>from||back())return;
