@@ -2,7 +2,7 @@
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Daily</title>
-<meta name="description" content="영어, 일본어, 한자, 바둑, 음악, 역사를 짬짬이 여는 앱">
+<meta name="description" content="영어, 일본어, 한자, 바둑, 음악, 역사, 지리를 짬짬이 여는 앱">
 <meta name="theme-color" content="#1b1e26">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
 <style>
@@ -10,14 +10,14 @@
 *{box-sizing:border-box}
 body{margin:0;display:flex;flex-direction:column;height:100dvh;background:var(--card);color:var(--ink);font:16px/1.4 "Noto Sans KR","Malgun Gothic",sans-serif}
 nav{flex:none;display:flex;gap:4px;padding:calc(4px + env(safe-area-inset-top,0px)) 8px 4px;border-bottom:1px solid var(--line)}
-button{flex:1;min-height:44px;border:0;border-radius:10px;background:none;color:inherit;font:inherit;font-weight:500;cursor:pointer}
+button{flex:1;padding:0;white-space:nowrap;min-height:44px;border:0;border-radius:10px;background:none;color:inherit;font:inherit;font-weight:500;cursor:pointer}
 [aria-current]{background:var(--ink);color:var(--card);font-weight:700}
 button:focus-visible{outline:3px solid #6d9be8;outline-offset:-3px}
 iframe{flex:1;width:100%;min-height:0;border:0}[hidden]{display:none!important}
 </style></head><body><nav aria-label="과목"></nav>
 <script>
 // 과목 목록. 새 앱은 여기에 한 줄을 더하면 된다. 각 앱은 자기 저장소에 따로 있고, 여기서는 열기만 한다.
-const APPS=[['english','영어','../daily-english/'],['japanese','일본어','../daily-japanese/'],['hanja','한자','../daily-hanja/'],['baduk','바둑','../daily-baduk/'],['music','음악','../daily-music/'],['history','역사','../daily-history/']];
+const APPS=[['english','영어','../daily-english/'],['japanese','일본어','../daily-japanese/'],['hanja','한자','../daily-hanja/'],['baduk','바둑','../daily-baduk/'],['music','음악','../daily-music/'],['history','역사','../daily-history/'],['geography','지리','../daily-geography/']];
 const nav=document.querySelector('nav'),KEY='daily-last';
 let last='';try{last=localStorage.getItem(KEY)}catch{}
 // 과목 화면이 뜨는 즉시 손짓을 듣는다. load를 기다리면 느린 통신에서 그 전에 누른 것을 놓친다
