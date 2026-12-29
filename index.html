@@ -13,12 +13,18 @@ nav{flex:none;display:flex;gap:4px;padding:calc(4px + env(safe-area-inset-top,0p
 button{flex:1;padding:0;white-space:nowrap;min-height:44px;border:0;border-radius:10px;background:none;color:inherit;font:inherit;font-weight:500;cursor:pointer}
 [aria-current]{background:var(--ink);color:var(--card);font-weight:700}
 button:focus-visible{outline:3px solid #6d9be8;outline-offset:-3px}
+/* 꾹 누르기를 브라우저가 스크롤, 글자 선택, 메뉴로 가로채지 않게 한다 */
+nav button{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.sort button{outline:1px dashed var(--line);outline-offset:-1px}
+.sort .lift{position:relative;z-index:1;outline:0;background:var(--ink);color:var(--card);box-shadow:0 4px 14px #0006;cursor:grabbing}
 iframe{flex:1;width:100%;min-height:0;border:0}[hidden]{display:none!important}
 </style></head><body><nav aria-label="과목"></nav>
 <script>
 // 과목 목록. 새 앱은 여기에 한 줄을 더하면 된다. 각 앱은 자기 저장소에 따로 있고, 여기서는 열기만 한다.
 const APPS=[['english','영어','../daily-english/'],['japanese','일본어','../daily-japanese/'],['hanja','한자','../daily-hanja/'],['history','역사','../daily-history/'],['geography','지리','../daily-geography/']];
-const nav=document.querySelector('nav'),KEY='daily-last';
+const nav=document.querySelector('nav'),KEY='daily-last',ORDER='daily-order';
+// 내가 바꾼 순서로 늘어놓는다. 저장된 순서에 없는 새 과목은 맨 뒤에 붙는다
+try{const o=JSON.parse(localStorage.getItem(ORDER))||[],at=a=>(o.indexOf(a[0])+1)||99;APPS.sort((a,b)=>at(a)-at(b))}catch{}
 let last='';try{last=localStorage.getItem(KEY)}catch{}
 // 과목 화면이 뜨는 즉시 손짓을 듣는다. load를 기다리면 느린 통신에서 그 전에 누른 것을 놓친다
 const watch=f=>{let old=null;const t=setInterval(()=>{const d=f.contentDocument;if(d&&d!=old&&d.URL!='about:blank'){old=d;for(const e of['click','touchend'])d.addEventListener(e,arm,true)}},100);f.onload=()=>setTimeout(()=>clearInterval(t),200)};
@@ -29,6 +35,27 @@ const open_=id=>{
  if(!document.getElementById(id)){const[,name,url]=APPS.find(a=>a[0]==id),f=document.createElement('iframe');f.id=id;f.title=name;f.allow='autoplay; microphone; web-share; clipboard-write';f.src=url;watch(f);document.body.append(f)}
  for(const b of nav.children)b.dataset.id==id?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')};
 for(const[id,name]of APPS){const b=document.createElement('button');b.dataset.id=id;b.textContent=name;b.onclick=()=>open_(id);nav.append(b)}
+// 순서 바꾸기: 탭을 0.4초 누르고 있으면 떠오르고, 그대로 좌우로 끌어 놓으면 저장된다.
+// 끄는 탭은 문서에서 떼지 않고 옆 탭을 반대편으로 옮긴다. 끄는 탭을 떼면 브라우저가 손가락 추적(pointer capture)을 끊는다.
+let drag=null,lifted=false;
+const place=()=>{const b=drag.b;b.style.transform='';b.style.transform=`translateX(${drag.x-drag.grab-b.getBoundingClientRect().left}px)`};
+const swap=(n,before)=>{const x=n.offsetLeft;nav.insertBefore(n,before);if(!matchMedia('(prefers-reduced-motion:reduce)').matches)n.animate([{transform:`translateX(${x-n.offsetLeft}px)`},{transform:'none'}],150)};
+const drop=()=>{if(!drag)return;const{b,t,up}=drag;clearTimeout(t);drag=null;if(!up)return;
+ b.classList.remove('lift');nav.classList.remove('sort');b.style.transform='';
+ try{localStorage.setItem(ORDER,JSON.stringify([...nav.children].map(x=>x.dataset.id)))}catch{}};
+nav.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b||drag||e.button)return;lifted=false;
+ drag={b,id:e.pointerId,x:e.clientX,x0:e.clientX,y0:e.clientY,grab:e.clientX-b.getBoundingClientRect().left,up:false,
+  t:setTimeout(()=>{drag.up=lifted=true;b.setPointerCapture(drag.id);b.classList.add('lift');nav.classList.add('sort');navigator.vibrate?.(15);place()},400)}});
+nav.addEventListener('pointermove',e=>{if(!drag||e.pointerId!=drag.id)return;drag.x=e.clientX;
+ if(!drag.up){if(Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)>10)drop();return}
+ const b=drag.b,mid=drag.x-drag.grab+b.offsetWidth/2,c=n=>n.offsetLeft+n.offsetWidth/2;
+ for(let n;(n=b.previousElementSibling)&&mid<c(n);)swap(n,b.nextSibling);
+ for(let n;(n=b.nextElementSibling)&&mid>c(n);)swap(n,b);
+ place()});
+for(const e of['pointerup','pointercancel'])addEventListener(e,e=>{if(drag&&e.pointerId==drag.id)drop()});
+nav.addEventListener('contextmenu',e=>e.preventDefault());
+// 끌어 놓고 손을 뗄 때 생기는 click으로 과목이 바뀌지 않게 한다
+nav.addEventListener('click',e=>{if(lifted&&e.detail){lifted=false;e.stopPropagation()}},true);
 // 뒤로 가기: 팝업이나 크게 보기를 닫고 → 그 과목의 기본 화면(첫 메뉴 '이어서')으로 → 기본 화면에서는 두 번 눌러야 나간다(안내 문구는 띄우지 않는다).
 // 폰의 뒤로 가기는 방문 기록을 한 칸 되돌리는 일이다. 기록이 없으면 앱이 닫히므로, 기본 화면에서 1칸, 다른 메뉴면 1칸 더, 팝업이나 크게 보기가 열렸으면 또 1칸 더 쌓아 둔다.
 // 크롬은 손을 대지 않았는데 쌓인 기록을 건너뛴다. 그래서 화면을 누를 때만 쌓는다.
